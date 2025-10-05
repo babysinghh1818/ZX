@@ -65,85 +65,139 @@
   </header>
 
   <main>
-    <section class="hero-carousel flex overflow-x-auto" id="heroCarousel">
-      <div class="hero-slide w-full flex-shrink-0 h-64 bg-gradient-to-r from-pink-600 to-rose-500 flex items-center justify-center text-white">
-        <div class="text-center px-4">
-          <h2 class="text-4xl font-heading font-bold mb-2">Festive Collection 2025</h2>
-          <p class="text-lg opacity-90">Celebrate in Style</p>
+    <section class="relative hero-section">
+      <div class="hero-carousel flex overflow-x-auto snap-x snap-mandatory" id="heroCarousel">
+        <div class="hero-slide w-full flex-shrink-0 snap-start h-80 md:h-96 bg-gradient-to-r from-pink-600 to-rose-500 flex items-center justify-center text-white">
+          <div class="text-center px-4">
+            <h2 class="text-4xl md:text-5xl font-heading font-bold mb-2">Festive Picks</h2>
+            <p class="text-lg md:text-xl opacity-90">Celebrate in Style</p>
+          </div>
+        </div>
+        <div class="hero-slide w-full flex-shrink-0 snap-start h-80 md:h-96 bg-gradient-to-r from-orange-500 to-amber-400 flex items-center justify-center text-white">
+          <div class="text-center px-4">
+            <h2 class="text-4xl md:text-5xl font-heading font-bold mb-2">New Arrivals</h2>
+            <p class="text-lg md:text-xl opacity-90">Fresh Designs Just In</p>
+          </div>
+        </div>
+        <div class="hero-slide w-full flex-shrink-0 snap-start h-80 md:h-96 bg-gradient-to-r from-emerald-600 to-teal-500 flex items-center justify-center text-white">
+          <div class="text-center px-4">
+            <h2 class="text-4xl md:text-5xl font-bold font-heading mb-2">Elegant Sarees</h2>
+            <p class="text-lg md:text-xl opacity-90">Timeless Beauty</p>
+          </div>
+        </div>
+        <div class="hero-slide w-full flex-shrink-0 snap-start h-80 md:h-96 bg-gradient-to-r from-violet-600 to-fuchsia-500 flex items-center justify-center text-white">
+          <div class="text-center px-4">
+            <h2 class="text-4xl md:text-5xl font-bold font-heading mb-2">Trending Now</h2>
+            <p class="text-lg md:text-xl opacity-90">Most Loved Outfits</p>
+          </div>
         </div>
       </div>
-      <div class="hero-slide w-full flex-shrink-0 h-64 bg-gradient-to-r from-orange-500 to-amber-400 flex items-center justify-center text-white">
-        <div class="text-center px-4">
-          <h2 class="text-4xl font-heading font-bold mb-2">New Arrivals</h2>
-          <p class="text-lg opacity-90">Fresh Designs Just In</p>
-        </div>
+      <div class="carousel-indicators absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10" id="carouselDots">
       </div>
-      <div class="hero-slide w-full flex-shrink-0 h-64 bg-gradient-to-r from-purple-600 to-pink-500 flex items-center justify-center text-white">
-        <div class="text-center px-4">
-          <h2 class="text-4xl font-bold font-heading mb-2">Trending Now</h2>
-          <p class="text-lg opacity-90">Most Loved Outfits</p>
+    </section>
+
+    <section class="container mx-auto px-4 py-6 md:py-8">
+      <h2 class="text-2xl md:text-3xl font-heading font-bold mb-4">Shop by Category</h2>
+      <div class="horizontal-scroll-container relative">
+        <div class="horizontal-scroll flex gap-3 overflow-x-auto pb-4" id="categoriesScroll">
+          <div class="category-chip" data-category="Kurti">
+            <div class="category-thumbnail">
+              <span class="text-2xl">👗</span>
+            </div>
+            <span class="category-name">Kurti</span>
+          </div>
+          <div class="category-chip" data-category="Kurta Set">
+            <div class="category-thumbnail">
+              <span class="text-2xl">👚</span>
+            </div>
+            <span class="category-name">Kurta Sets</span>
+          </div>
+          <div class="category-chip" data-category="Saree">
+            <div class="category-thumbnail">
+              <span class="text-2xl">🥻</span>
+            </div>
+            <span class="category-name">Sarees</span>
+          </div>
+          <div class="category-chip" data-category="Draping Saree">
+            <div class="category-thumbnail">
+              <span class="text-2xl">💃</span>
+            </div>
+            <span class="category-name">Draping Sarees</span>
+          </div>
+          <div class="category-chip" data-category="Ready Saree">
+            <div class="category-thumbnail">
+              <span class="text-2xl">✨</span>
+            </div>
+            <span class="category-name">Ready-to-Wear</span>
+          </div>
+          <div class="category-chip" data-category="Lehenga">
+            <div class="category-thumbnail">
+              <span class="text-2xl">👘</span>
+            </div>
+            <span class="category-name">Lehengas</span>
+          </div>
+          <div class="category-chip" data-category="Palazzo">
+            <div class="category-thumbnail">
+              <span class="text-2xl">��</span>
+            </div>
+            <span class="category-name">Palazzos</span>
+          </div>
+          <div class="category-chip" data-category="Indo Western">
+            <div class="category-thumbnail">
+              <span class="text-2xl">🎭</span>
+            </div>
+            <span class="category-name">Indo-Western</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="container mx-auto px-4 py-8">
+    <section class="container mx-auto px-4 py-6 md:py-8">
+      <h2 class="text-2xl md:text-3xl font-heading font-bold mb-4">Shop by Fabric</h2>
+      <div class="horizontal-scroll-container relative">
+        <div class="horizontal-scroll flex gap-3 overflow-x-auto pb-4" id="fabricsScroll">
+          <div class="fabric-chip" data-fabric="Cotton">
+            <div class="fabric-texture">🌿</div>
+            <span class="fabric-name">Cotton</span>
+          </div>
+          <div class="fabric-chip" data-fabric="Silk">
+            <div class="fabric-texture">✨</div>
+            <span class="fabric-name">Silk</span>
+          </div>
+          <div class="fabric-chip" data-fabric="Chiffon">
+            <div class="fabric-texture">💫</div>
+            <span class="fabric-name">Chiffon</span>
+          </div>
+          <div class="fabric-chip" data-fabric="Georgette">
+            <div class="fabric-texture">🌸</div>
+            <span class="fabric-name">Georgette</span>
+          </div>
+          <div class="fabric-chip" data-fabric="Linen">
+            <div class="fabric-texture">🍃</div>
+            <span class="fabric-name">Linen</span>
+          </div>
+          <div class="fabric-chip" data-fabric="Viscose">
+            <div class="fabric-texture">🎀</div>
+            <span class="fabric-name">Viscose</span>
+          </div>
+          <div class="fabric-chip" data-fabric="Satin">
+            <div class="fabric-texture">💎</div>
+            <span class="fabric-name">Satin</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="container mx-auto px-4 py-6 md:py-8">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-heading font-bold">New Arrivals</h2>
-        <button id="viewAllNewArrivals" class="text-primary font-semibold text-sm">View All →</button>
+        <h2 class="text-2xl md:text-3xl font-heading font-bold" id="productSectionTitle">All Products</h2>
+        <button id="clearFilters" class="text-sm text-gray-600 hover:text-primary transition-colors" style="display: none;">Clear Filters ✕</button>
       </div>
-      <div class="horizontal-scroll flex gap-4 overflow-x-auto pb-4" id="newArrivalsContainer">
-      </div>
-    </section>
-
-    <section class="container mx-auto px-4 py-8">
-      <h2 class="text-2xl font-heading font-bold mb-4">Shop by Category</h2>
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="categoriesContainer">
-        <div class="card cursor-pointer category-card" data-category="Saree">
-          <div class="h-40 bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center">
-            <span class="text-white text-2xl font-heading font-bold">Sarees</span>
-          </div>
-        </div>
-        <div class="card cursor-pointer category-card" data-category="Kurti">
-          <div class="h-40 bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center">
-            <span class="text-white text-2xl font-heading font-bold">Kurtis</span>
-          </div>
-        </div>
-        <div class="card cursor-pointer category-card" data-category="Lehenga">
-          <div class="h-40 bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center">
-            <span class="text-white text-2xl font-heading font-bold">Lehengas</span>
-          </div>
-        </div>
-        <div class="card cursor-pointer category-card" data-category="Suit">
-          <div class="h-40 bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center">
-            <span class="text-white text-2xl font-heading font-bold">Suits</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="container mx-auto px-4 py-8">
-      <h2 class="text-2xl font-heading font-bold mb-4">Shop by Fabric</h2>
-      <div class="horizontal-scroll flex gap-3 overflow-x-auto pb-4" id="fabricsContainer">
-        <button class="fabric-filter px-6 py-2 bg-white rounded-full border-2 border-gray-200 font-semibold whitespace-nowrap hover:border-primary transition-all" data-fabric="Silk">Silk</button>
-        <button class="fabric-filter px-6 py-2 bg-white rounded-full border-2 border-gray-200 font-semibold whitespace-nowrap hover:border-primary transition-all" data-fabric="Cotton">Cotton</button>
-        <button class="fabric-filter px-6 py-2 bg-white rounded-full border-2 border-gray-200 font-semibold whitespace-nowrap hover:border-primary transition-all" data-fabric="Georgette">Georgette</button>
-        <button class="fabric-filter px-6 py-2 bg-white rounded-full border-2 border-gray-200 font-semibold whitespace-nowrap hover:border-primary transition-all" data-fabric="Chiffon">Chiffon</button>
-        <button class="fabric-filter px-6 py-2 bg-white rounded-full border-2 border-gray-200 font-semibold whitespace-nowrap hover:border-primary transition-all" data-fabric="Chanderi">Chanderi</button>
-      </div>
-    </section>
-
-    <section class="container mx-auto px-4 py-8">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-heading font-bold">Trending Now</h2>
-        <button id="viewAllTrending" class="text-primary font-semibold text-sm">View All →</button>
-      </div>
-      <div class="horizontal-scroll flex gap-4 overflow-x-auto pb-4" id="trendingContainer">
-      </div>
-    </section>
-
-    <section class="container mx-auto px-4 py-8">
-      <h2 class="text-2xl font-heading font-bold mb-4">All Products</h2>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="allProductsContainer">
+      </div>
+      <div id="loadMoreContainer" class="text-center py-8" style="display: none;">
+        <button id="loadMoreBtn" class="btn-primary">Load More</button>
       </div>
     </section>
   </main>
@@ -154,6 +208,6 @@
   </div>
 
   <script type="module" src="/js/home.js"></script>
-  <script src="/js/sw-register.js"></script>
+  <script type="module" src="/js/sw-register.js"></script>
 </body>
 </html>

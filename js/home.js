@@ -1,9 +1,13 @@
-import { getProducts, addToWishlist, removeFromWishlist, isInWishlist, getWishlist, getCurrentUser } from './supabase.js';
+import { getProducts, addToWishlist, removeFromWishlist, getWishlist, getCurrentUser, signOut } from './supabase.js';
 import { formatPrice, renderStars, debounce, shareOutfit, showToast, observeIntersection } from './utils.js';
 import { initAuth } from './auth.js';
 
 let allProducts = [];
+let displayedProducts = [];
 let wishlistItems = new Set();
+let currentFilter = { type: null, value: null };
+let productsPerPage = 20;
+let currentPage = 1;
 
 initAuth();
 loadInitialData();
@@ -27,9 +31,6 @@ async function loadProducts() {
 
   allProducts = data || [];
   await loadWishlistStatus();
-
-  renderNewArrivals();
-  renderTrending();
   renderAllProducts();
 }
 
@@ -50,31 +51,28 @@ function renderProductCard(product, container) {
   const inWishlist = wishlistItems.has(product.id);
 
   const card = document.createElement('div');
-  card.className = 'card product-card fade-in-on-scroll cursor-pointer';
+  card.className = 'card product-card fade-in-on-scroll';
   card.innerHTML = `
     <div class="relative">
       <img src="${product.images[0] || '/assets/placeholder.jpg'}" alt="${product.name}" loading="lazy">
+      ${hasDiscount ? `<div class="discount-badge">${product.discount_percentage}% OFF</div>` : ''}
       <button class="wishlist-btn ${inWishlist ? 'active' : ''}" data-product-id="${product.id}" onclick="event.stopPropagation();">
         <svg fill="${inWishlist ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
         </svg>
       </button>
-      ${product.is_new_arrival ? '<span class="badge badge-new absolute top-3 left-3">New</span>' : ''}
-      ${product.is_festive ? '<span class="badge badge-festive absolute top-3 left-3">Festive</span>' : ''}
-      ${product.is_trending ? '<span class="badge badge-trending absolute top-3 left-3">Trending</span>' : ''}
     </div>
     <div class="p-4">
-      <p class="text-xs text-gray-500 uppercase mb-1">${product.category}</p>
-      <h3 class="font-semibold text-sm mb-2 line-clamp-2">${product.name}</h3>
+      ${product.fabric ? `<span class="fabric-tag">${product.fabric}</span>` : ''}
+      <h3 class="font-semibold text-sm mb-2 line-clamp-2 leading-snug">${product.name}</h3>
       <div class="flex items-center gap-1 mb-2 text-sm">
-        ${renderStars(product.rating)}
-        <span class="text-gray-500 text-xs ml-1">(${product.rating})</span>
+        ${renderStars(product.rating || 4)}
+        <span class="text-gray-500 text-xs ml-1">(${product.rating || 4})</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="text-lg font-bold text-primary">${formatPrice(discountedPrice)}</span>
         ${hasDiscount ? `
           <span class="text-sm text-gray-400 line-through">${formatPrice(product.price)}</span>
-          <span class="text-xs text-green-600 font-semibold">${product.discount_percentage}% OFF</span>
         ` : ''}
       </div>
     </div>
@@ -87,50 +85,48 @@ function renderProductCard(product, container) {
   wishlistBtn.addEventListener('click', () => toggleWishlist(product.id, wishlistBtn));
 }
 
-function renderNewArrivals() {
-  const container = document.getElementById('newArrivalsContainer');
-  container.innerHTML = '';
-
-  const newArrivals = allProducts.filter(p => p.is_new_arrival).slice(0, 10);
-  newArrivals.forEach(product => {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'horizontal-scroll-item w-64';
-    renderProductCard(product, wrapper);
-    container.appendChild(wrapper);
-  });
-}
-
-function renderTrending() {
-  const container = document.getElementById('trendingContainer');
-  container.innerHTML = '';
-
-  const trending = allProducts.filter(p => p.is_trending).slice(0, 10);
-  trending.forEach(product => {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'horizontal-scroll-item w-64';
-    renderProductCard(product, wrapper);
-    container.appendChild(wrapper);
-  });
-}
-
-function renderAllProducts(products = allProducts) {
+function renderAllProducts(products = null) {
   const container = document.getElementById('allProductsContainer');
-  container.innerHTML = '';
+  const loadMoreContainer = document.getElementById('loadMoreContainer');
+
+  if (products === null) {
+    products = allProducts;
+    currentPage = 1;
+  }
+
+  displayedProducts = products;
+
+  if (currentPage === 1) {
+    container.innerHTML = '';
+  }
 
   if (products.length === 0) {
     container.innerHTML = `
-      <div class="col-span-full empty-state">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div class="col-span-full empty-state py-12">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-24 h-24 mx-auto mb-4 opacity-30">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
         </svg>
         <p class="text-xl font-semibold text-gray-600 mb-2">No products found</p>
         <p class="text-gray-500">Try adjusting your search or filters</p>
       </div>
     `;
+    loadMoreContainer.style.display = 'none';
     return;
   }
 
-  products.forEach(product => renderProductCard(product, container));
+  const startIndex = (currentPage - 1) * productsPerPage;
+  const endIndex = currentPage * productsPerPage;
+  const productsToShow = products.slice(startIndex, endIndex);
+
+  productsToShow.forEach(product => renderProductCard(product, container));
+
+  if (endIndex < products.length) {
+    loadMoreContainer.style.display = 'block';
+  } else {
+    loadMoreContainer.style.display = 'none';
+  }
+
+  setTimeout(() => setupScrollAnimations(), 100);
 }
 
 async function toggleWishlist(productId, button) {
@@ -191,87 +187,106 @@ function openProductModal(product) {
 
   modalContent.innerHTML = `
     <div class="relative">
-      <button id="closeModal" class="absolute top-4 left-4 z-10 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg">
+      <button id="closeModal" class="absolute top-4 left-4 z-20 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg hover:bg-gray-100 transition-colors">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>
       </button>
 
-      <div class="image-carousel flex overflow-x-auto">
-        ${product.images.map(img => `
-          <img src="${img}" alt="${product.name}" class="carousel-image w-full h-80 object-cover">
+      <div class="image-carousel flex overflow-x-auto snap-x snap-mandatory" id="pdpCarousel">
+        ${product.images.map((img, idx) => `
+          <img src="${img}" alt="${product.name}" class="carousel-image w-full snap-start aspect-square object-cover">
+        `).join('')}
+      </div>
+      <div class="pdp-carousel-dots" id="pdpCarouselDots">
+        ${product.images.map((_, idx) => `
+          <div class="pdp-carousel-dot ${idx === 0 ? 'active' : ''}" data-index="${idx}"></div>
         `).join('')}
       </div>
 
       <div class="p-6">
-        <div class="flex items-start justify-between mb-4">
-          <div>
-            <p class="text-sm text-gray-500 uppercase mb-1">${product.category}</p>
-            <h2 class="text-2xl font-heading font-bold mb-2">${product.name}</h2>
+        <div class="flex items-start justify-between mb-3">
+          <div class="flex-1">
+            <p class="text-sm text-gray-500 uppercase mb-1">${product.category || 'Fashion'}</p>
+            <h2 class="text-2xl font-heading font-bold mb-2 leading-tight">${product.name}</h2>
             <div class="flex items-center gap-1 mb-3">
-              ${renderStars(product.rating)}
-              <span class="text-gray-500 text-sm ml-1">(${product.rating})</span>
+              ${renderStars(product.rating || 4)}
+              <span class="text-gray-500 text-sm ml-1">(${product.rating || 4} stars)</span>
             </div>
           </div>
-          <button class="wishlist-btn ${inWishlist ? 'active' : ''}" data-product-id="${product.id}">
-            <svg fill="${inWishlist ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-            </svg>
-          </button>
         </div>
 
-        <div class="flex items-center gap-3 mb-6">
+        <div class="flex items-center gap-3 mb-4 flex-wrap">
           <span class="text-3xl font-bold text-primary">${formatPrice(discountedPrice)}</span>
           ${hasDiscount ? `
             <span class="text-xl text-gray-400 line-through">${formatPrice(product.price)}</span>
-            <span class="badge badge-new">${product.discount_percentage}% OFF</span>
+            <span class="discount-badge">${product.discount_percentage}% OFF</span>
           ` : ''}
         </div>
 
-        <div class="mb-6">
-          <h3 class="font-semibold mb-3">Select Size</h3>
-          <div class="size-selector">
-            ${product.sizes.map(size => `
-              <button class="size-btn">${size}</button>
-            `).join('')}
-          </div>
+        <div class="stock-badge ${product.in_stock !== false ? 'in-stock' : 'out-of-stock'}">
+          <span>${product.in_stock !== false ? '🟢' : '🔴'}</span>
+          <span>${product.in_stock !== false ? 'In Stock' : 'Out of Stock'}</span>
         </div>
-
-        <div class="mb-6">
-          <h3 class="font-semibold mb-3">Available Colors</h3>
-          <div class="flex gap-2">
-            ${product.colors.map(color => `
-              <div class="color-swatch" style="background-color: ${getColorCode(color)}" title="${color}"></div>
-            `).join('')}
-          </div>
-        </div>
-
-        <details class="mb-6">
-          <summary class="font-semibold cursor-pointer mb-2">Description</summary>
-          <p class="text-gray-600 leading-relaxed">${product.description}</p>
-        </details>
 
         ${product.fabric ? `
           <div class="mb-6">
-            <span class="font-semibold">Fabric:</span>
-            <span class="text-gray-600"> ${product.fabric}</span>
+            <h3 class="font-semibold mb-2">Fabric</h3>
+            <button class="fabric-tag text-sm cursor-pointer hover:bg-primary hover:text-white transition-colors" data-fabric="${product.fabric}">
+              ${product.fabric}
+            </button>
           </div>
         ` : ''}
 
-        <button id="shareOutfit" class="btn-secondary w-full">
-          <div class="flex items-center justify-center gap-2">
+        ${product.sizes && product.sizes.length > 0 ? `
+          <div class="mb-6">
+            <h3 class="font-semibold mb-3">Select Size</h3>
+            <div class="size-selector">
+              ${product.sizes.map(size => `
+                <button class="size-btn">${size}</button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${product.colors && product.colors.length > 0 ? `
+          <div class="mb-6">
+            <h3 class="font-semibold mb-3">Available Colors</h3>
+            <div class="flex gap-2 flex-wrap">
+              ${product.colors.map(color => `
+                <div class="color-swatch" style="background-color: ${getColorCode(color)}" title="${color}"></div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <details class="mb-6 cursor-pointer">
+          <summary class="font-semibold mb-2 select-none">Description</summary>
+          <p class="text-gray-600 leading-relaxed mt-2">${product.description || 'Beautiful outfit from Priya\'s Collection.'}</p>
+        </details>
+
+        <div class="flex gap-3">
+          <button class="wishlist-btn-modal flex-1 btn-secondary flex items-center justify-center gap-2 ${inWishlist ? 'active' : ''}" data-product-id="${product.id}">
+            <svg class="w-5 h-5" fill="${inWishlist ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+            ${inWishlist ? 'Saved' : 'Save'}
+          </button>
+          <button id="shareOutfit" class="flex-1 btn-primary flex items-center justify-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
-            Share Outfit
-          </div>
-        </button>
+            Share
+          </button>
+        </div>
       </div>
     </div>
   `;
 
   modal.classList.add('active');
   document.body.style.overflow = 'hidden';
+
+  setupPDPCarousel();
 
   document.getElementById('closeModal').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
@@ -294,11 +309,49 @@ function openProductModal(product) {
     });
   });
 
-  const wishlistBtn = modalContent.querySelector('.wishlist-btn');
+  const wishlistBtn = modalContent.querySelector('.wishlist-btn-modal');
   wishlistBtn.addEventListener('click', () => toggleWishlist(product.id, wishlistBtn));
 
   document.getElementById('shareOutfit').addEventListener('click', () => {
     shareOutfit(product.name, `/?product=${product.id}`);
+  });
+
+  const fabricTag = modalContent.querySelector('[data-fabric]');
+  if (fabricTag) {
+    fabricTag.addEventListener('click', () => {
+      closeModal();
+      filterByFabric(fabricTag.dataset.fabric);
+    });
+  }
+}
+
+function setupPDPCarousel() {
+  const carousel = document.getElementById('pdpCarousel');
+  const dots = document.querySelectorAll('.pdp-carousel-dot');
+
+  if (!carousel || dots.length === 0) return;
+
+  carousel.addEventListener('scroll', () => {
+    const scrollLeft = carousel.scrollLeft;
+    const width = carousel.offsetWidth;
+    const currentIndex = Math.round(scrollLeft / width);
+
+    dots.forEach((dot, idx) => {
+      if (idx === currentIndex) {
+        dot.classList.add('active');
+      } else {
+        dot.classList.remove('active');
+      }
+    });
+  });
+
+  dots.forEach((dot, idx) => {
+    dot.addEventListener('click', () => {
+      carousel.scrollTo({
+        left: idx * carousel.offsetWidth,
+        behavior: 'smooth'
+      });
+    });
   });
 }
 
@@ -330,53 +383,130 @@ function getColorCode(colorName) {
     'Rose Gold': '#B76E79',
     'Cream': '#FFFDD0',
     'Peach': '#FFE5B4',
-    'Mint Green': '#98FF98'
+    'Mint Green': '#98FF98',
+    'Turquoise': '#40E0D0'
   };
   return colorMap[colorName] || '#9CA3AF';
+}
+
+function filterByCategory(category) {
+  currentFilter = { type: 'category', value: category };
+  currentPage = 1;
+
+  document.querySelectorAll('.category-chip').forEach(chip => {
+    if (chip.dataset.category === category) {
+      chip.classList.add('active');
+    } else {
+      chip.classList.remove('active');
+    }
+  });
+
+  document.querySelectorAll('.fabric-chip').forEach(chip => {
+    chip.classList.remove('active');
+  });
+
+  const filtered = allProducts.filter(p => p.category === category);
+  document.getElementById('productSectionTitle').textContent = category;
+  document.getElementById('clearFilters').style.display = 'block';
+  renderAllProducts(filtered);
+  scrollToProducts();
+}
+
+function filterByFabric(fabric) {
+  currentFilter = { type: 'fabric', value: fabric };
+  currentPage = 1;
+
+  document.querySelectorAll('.fabric-chip').forEach(chip => {
+    if (chip.dataset.fabric === fabric) {
+      chip.classList.add('active');
+    } else {
+      chip.classList.remove('active');
+    }
+  });
+
+  document.querySelectorAll('.category-chip').forEach(chip => {
+    chip.classList.remove('active');
+  });
+
+  const filtered = allProducts.filter(p => p.fabric === fabric);
+  document.getElementById('productSectionTitle').textContent = `${fabric} Collection`;
+  document.getElementById('clearFilters').style.display = 'block';
+  renderAllProducts(filtered);
+  scrollToProducts();
+}
+
+function clearFilters() {
+  currentFilter = { type: null, value: null };
+  currentPage = 1;
+
+  document.querySelectorAll('.category-chip, .fabric-chip').forEach(chip => {
+    chip.classList.remove('active');
+  });
+
+  document.getElementById('productSectionTitle').textContent = 'All Products';
+  document.getElementById('clearFilters').style.display = 'none';
+  renderAllProducts();
+}
+
+function scrollToProducts() {
+  const container = document.getElementById('allProductsContainer');
+  window.scrollTo({
+    top: container.offsetTop - 100,
+    behavior: 'smooth'
+  });
 }
 
 function setupEventListeners() {
   const searchInput = document.getElementById('searchInput');
   searchInput.addEventListener('input', debounce((e) => {
-    const query = e.target.value.toLowerCase();
-    const filtered = allProducts.filter(p =>
+    const query = e.target.value.toLowerCase().trim();
+    currentPage = 1;
+
+    if (query === '') {
+      if (currentFilter.type) {
+        if (currentFilter.type === 'category') {
+          filterByCategory(currentFilter.value);
+        } else if (currentFilter.type === 'fabric') {
+          filterByFabric(currentFilter.value);
+        }
+      } else {
+        renderAllProducts();
+      }
+      return;
+    }
+
+    let filtered = allProducts.filter(p =>
       p.name.toLowerCase().includes(query) ||
-      p.category.toLowerCase().includes(query)
+      (p.category && p.category.toLowerCase().includes(query)) ||
+      (p.fabric && p.fabric.toLowerCase().includes(query))
     );
+
+    if (currentFilter.type === 'category') {
+      filtered = filtered.filter(p => p.category === currentFilter.value);
+    } else if (currentFilter.type === 'fabric') {
+      filtered = filtered.filter(p => p.fabric === currentFilter.value);
+    }
+
     renderAllProducts(filtered);
   }, 300));
 
-  document.querySelectorAll('.category-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const category = card.dataset.category;
-      const filtered = allProducts.filter(p => p.category === category);
-      renderAllProducts(filtered);
-      window.scrollTo({ top: document.getElementById('allProductsContainer').offsetTop - 100, behavior: 'smooth' });
+  document.querySelectorAll('.category-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      filterByCategory(chip.dataset.category);
     });
   });
 
-  document.querySelectorAll('.fabric-filter').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.fabric-filter').forEach(b => b.classList.remove('border-primary', 'bg-primary', 'text-white'));
-      btn.classList.add('border-primary', 'bg-primary', 'text-white');
-
-      const fabric = btn.dataset.fabric;
-      const filtered = allProducts.filter(p => p.fabric === fabric);
-      renderAllProducts(filtered);
-      window.scrollTo({ top: document.getElementById('allProductsContainer').offsetTop - 100, behavior: 'smooth' });
+  document.querySelectorAll('.fabric-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      filterByFabric(chip.dataset.fabric);
     });
   });
 
-  document.getElementById('viewAllNewArrivals').addEventListener('click', () => {
-    const filtered = allProducts.filter(p => p.is_new_arrival);
-    renderAllProducts(filtered);
-    window.scrollTo({ top: document.getElementById('allProductsContainer').offsetTop - 100, behavior: 'smooth' });
-  });
+  document.getElementById('clearFilters').addEventListener('click', clearFilters);
 
-  document.getElementById('viewAllTrending').addEventListener('click', () => {
-    const filtered = allProducts.filter(p => p.is_trending);
-    renderAllProducts(filtered);
-    window.scrollTo({ top: document.getElementById('allProductsContainer').offsetTop - 100, behavior: 'smooth' });
+  document.getElementById('loadMoreBtn').addEventListener('click', () => {
+    currentPage++;
+    renderAllProducts(displayedProducts);
   });
 
   document.getElementById('loginButton').addEventListener('click', () => {
@@ -384,7 +514,6 @@ function setupEventListeners() {
   });
 
   document.getElementById('logoutButton').addEventListener('click', async () => {
-    const { signOut } = await import('./supabase.js');
     await signOut();
     showToast('Logged out successfully');
     wishlistItems.clear();
@@ -399,16 +528,59 @@ function setupEventListeners() {
 
 function startHeroCarousel() {
   const carousel = document.getElementById('heroCarousel');
-  let currentSlide = 0;
   const slides = carousel.querySelectorAll('.hero-slide');
+  const dotsContainer = document.getElementById('carouselDots');
+
+  let currentSlide = 0;
+
+  slides.forEach((_, idx) => {
+    const dot = document.createElement('div');
+    dot.className = `carousel-dot ${idx === 0 ? 'active' : ''}`;
+    dot.addEventListener('click', () => {
+      currentSlide = idx;
+      goToSlide(idx);
+    });
+    dotsContainer.appendChild(dot);
+  });
+
+  const dots = dotsContainer.querySelectorAll('.carousel-dot');
+
+  function goToSlide(index) {
+    carousel.scrollTo({
+      left: index * carousel.offsetWidth,
+      behavior: 'smooth'
+    });
+
+    dots.forEach((dot, idx) => {
+      if (idx === index) {
+        dot.classList.add('active');
+      } else {
+        dot.classList.remove('active');
+      }
+    });
+  }
 
   setInterval(() => {
     currentSlide = (currentSlide + 1) % slides.length;
-    carousel.scrollTo({
-      left: currentSlide * carousel.offsetWidth,
-      behavior: 'smooth'
-    });
-  }, 5000);
+    goToSlide(currentSlide);
+  }, 4000);
+
+  carousel.addEventListener('scroll', () => {
+    const scrollLeft = carousel.scrollLeft;
+    const width = carousel.offsetWidth;
+    const newIndex = Math.round(scrollLeft / width);
+
+    if (newIndex !== currentSlide) {
+      currentSlide = newIndex;
+      dots.forEach((dot, idx) => {
+        if (idx === currentSlide) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.remove('active');
+        }
+      });
+    }
+  });
 }
 
 function setupScrollAnimations() {

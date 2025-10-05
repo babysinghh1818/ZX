@@ -2,7 +2,7 @@
   "name": "Priya's Collection - Indian Fashion Catalogue",
   "short_name": "Priya's Collection",
   "description": "Browse beautiful Indian women's fashion catalogue with sarees, lehengas, kurtis and more",
-  "start_url": "/",
+  "start_url": "/splash.html",
   "display": "standalone",
   "background_color": "#FFF8F1",
   "theme_color": "#C2185B",
